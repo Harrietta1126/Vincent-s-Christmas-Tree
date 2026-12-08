@@ -15,17 +15,29 @@
   }
   #bgText {
     position: fixed; inset: 0; z-index: 0;
-    display: flex; align-items: center; justify-content: center;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
     font-family: Georgia, "Songti SC", "Times New Roman", serif;
-    font-size: clamp(18px, 6.2vw, 96px);
     letter-spacing: 0.06em;
     color: rgba(120, 180, 255, 0.10);
     text-shadow: 0 0 70px rgba(60, 130, 255, 0.35);
     pointer-events: none; user-select: none;
     white-space: nowrap;
     transform: translateY(-2vh);
+    gap: 0.5em;
   }
+  #bgText .bg-sub {
+    font-size: clamp(11px, 1.9vw, 30px);
+    letter-spacing: 0.28em;
+    color: rgba(140, 200, 255, 0.22);
+    text-shadow: 0 0 40px rgba(60, 140, 255, 0.5);
+  }
+  #bgText > div:last-child {
+    font-size: clamp(18px, 6.2vw, 96px);
+  }
+
   #scene { position: fixed; inset: 0; z-index: 1; display: block; }
+
   #hint {
     position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
     z-index: 5; font-size: 12px; letter-spacing: 0.12em;
@@ -145,7 +157,11 @@
 </head>
 <body>
 
-<div id="bgText">Vincent's Christmas Tree</div>
+<div id="bgText">
+  <div class="bg-sub">写下你的故事或祝福</div>
+  <div>Vincent's Christmas Tree</div>
+</div>
+
 <canvas id="scene"></canvas>
 <div id="hint">拖动旋转 · 滚轮缩放 · 点击照片查看留言</div>
 
@@ -380,15 +396,25 @@ const texCache = new Map();
  * slot 0 → 树顶，slot 越大越往下，绕树螺旋排布
  */
 function slotTransform(slot) {
-  const u      = (slot + 0.5) / SLOTS;                 // 0 顶 → 1 底
-  const y      = BASE_Y + HEIGHT * (1 - u);
-  const radius = Math.max(0.95, 3.6 * Math.pow(u, 1.05));
-  const angle  = slot * 2.39996 + 0.6;                 // 黄金角，均匀错开
+  const u = (slot + 0.5) / SLOTS;   // 0 顶 → 1 底
+  const t = 1 - u;                  // t=0 底 → 1 顶（树的参数）
+
+  const y = BASE_Y + t * HEIGHT;
+
+  const R_BOTTOM = 3.45;
+  const treeRadius = R_BOTTOM * Math.pow(1 - t, 1.18) + 0.05;
+
+  const radius = Math.max(treeRadius + 0.22, 0.75);
+
+  const angle = slot * 2.39996 + 0.6;
+
+  const scale = 0.40 + Math.min(radius, 3.6) * 0.11;
+
   return {
     x: Math.cos(angle) * radius,
     y,
     z: Math.sin(angle) * radius,
-    scale: 0.72 + u * 0.42
+    scale
   };
 }
 
@@ -493,6 +519,78 @@ function removeOrnament(id) {
 }
 
 /* ============================================================
+   4.5 挂照片时飘雪
+   ============================================================ */
+const snowGroup = new THREE.Group();
+scene.add(snowGroup);
+const snowfalls = [];
+
+function spawnSnowfall() {
+  const COUNT = 320;
+  const positions  = new Float32Array(COUNT * 3);
+  const velocities = new Float32Array(COUNT * 2);
+  const phases     = new Float32Array(COUNT);
+
+  const topY  = BASE_Y + HEIGHT + 3;
+  const range = 7;
+
+  for (let i = 0; i < COUNT; i++) {
+    positions[i * 3]     = (Math.random() - 0.5) * range * 2;
+    positions[i * 3 + 1] = topY + Math.random() * 3;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * range * 2;
+    velocities[i * 2]     = (Math.random() - 0.5) * 0.6;
+    velocities[i * 2 + 1] = -(1.2 + Math.random() * 1.8);
+    phases[i] = Math.random() * Math.PI * 2;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+  const mat = new THREE.PointsMaterial({
+    color: 0xbfe8ff,
+    size: 0.14,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    sizeAttenuation: true
+  });
+
+  const points = new THREE.Points(geo, mat);
+  snowGroup.add(points);
+
+  snowfalls.push({ points, velocities, phases, elapsed: 0, maxLife: 3.2 });
+}
+
+function updateSnowfall(dt, time) {
+  for (let i = snowfalls.length - 1; i >= 0; i--) {
+    const sf = snowfalls[i];
+    sf.elapsed += dt;
+
+    const pos = sf.points.geometry.attributes.position.array;
+    const COUNT = pos.length / 3;
+
+    for (let j = 0; j < COUNT; j++) {
+      const ix = j * 3, iy = j * 3 + 1, iz = j * 3 + 2;
+      pos[ix] += (sf.velocities[j * 2] + Math.sin(time * 2 + sf.phases[j]) * 0.25) * dt;
+      pos[iy] += sf.velocities[j * 2 + 1] * dt;
+      pos[iz] += Math.cos(time * 1.7 + sf.phases[j]) * 0.2 * dt;
+    }
+    sf.points.geometry.attributes.position.needsUpdate = true;
+
+    const k = sf.elapsed / sf.maxLife;
+    sf.points.material.opacity = Math.max(0, 0.95 * (1 - k * k));
+
+    if (sf.elapsed >= sf.maxLife) {
+      snowGroup.remove(sf.points);
+      sf.points.geometry.dispose();
+      sf.points.material.dispose();
+      snowfalls.splice(i, 1);
+    }
+  }
+}
+
+/* ============================================================
    5. 网络
    ============================================================ */
 let socket = null;
@@ -511,6 +609,10 @@ function setupRealtime() {
   socket.on('ornament', (orn) => addOrnament(orn));
 
   socket.on('remove', (id) => removeOrnament(id));
+
+  socket.on('celebrate', () => {
+    spawnSnowfall();
+  });
 
   socket.on('error', (e) => {
     toast(e && e.message ? e.message : '出错了');
@@ -605,6 +707,7 @@ submitBtn.addEventListener('click', () => {
       ts: Date.now()
     };
     addOrnament(orn);
+    spawnSnowfall();
   }
 
   pendingImage = null;
@@ -678,9 +781,14 @@ window.addEventListener('wheel', (e) => {
    8. 主循环
    ============================================================ */
 const clock = new THREE.Clock();
+let lastFrame = performance.now();
 
 function animate() {
   requestAnimationFrame(animate);
+
+  const nowMs = performance.now();
+  const dt = Math.min((nowMs - lastFrame) / 1000, 0.05);
+  lastFrame = nowMs;
 
   const t = clock.getElapsedTime();
   uniforms.uTime.value = t;
@@ -705,6 +813,8 @@ function animate() {
       sp.scale.setScalar(ud.baseScale * pulse);
     }
   }
+
+  updateSnowfall(dt, t);
 
   renderer.render(scene, camera);
 }
