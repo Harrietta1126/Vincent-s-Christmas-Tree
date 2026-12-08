@@ -92,6 +92,39 @@
   input.field:focus { border-color: rgba(120, 200, 255, .8); box-shadow: 0 0 16px rgba(80, 170, 255, .5); }
   #msgInput { width: 165px; }
 
+  /* ★ HTML 礼物盒按钮 —— 绝对可见，永远能点 */
+  #giftBtn {
+    position: fixed;
+    left: 20px; bottom: 100px;
+    z-index: 20;
+    width: 74px; height: 74px;
+    border-radius: 20px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 2px;
+    font-size: 30px;
+    cursor: pointer;
+    background: radial-gradient(circle at 50% 40%, rgba(80, 170, 255, .55), rgba(20, 50, 140, .75));
+    border: 1px solid rgba(150, 220, 255, .65);
+    box-shadow: 0 0 30px rgba(80, 180, 255, .65), inset 0 0 24px rgba(120, 200, 255, .35);
+    transition: .25s;
+    user-select: none;
+    animation: giftPulse 2.6s ease-in-out infinite;
+  }
+  #giftBtn:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 0 46px rgba(120, 210, 255, .95), inset 0 0 26px rgba(150, 220, 255, .5);
+  }
+  #giftBtn:active { transform: scale(.95); }
+  #giftBtn .gift-label {
+    font-size: 10px; letter-spacing: .08em;
+    color: #dcefff; margin-top: -2px;
+  }
+  @keyframes giftPulse {
+    0%, 100% { box-shadow: 0 0 30px rgba(80, 180, 255, .55), inset 0 0 24px rgba(120, 200, 255, .3); }
+    50%      { box-shadow: 0 0 50px rgba(120, 220, 255, .95), inset 0 0 30px rgba(150, 220, 255, .55); }
+  }
+
   #card {
     position: fixed; inset: 0; z-index: 30;
     display: none; align-items: center; justify-content: center;
@@ -134,6 +167,92 @@
     cursor: pointer; transition: .2s;
   }
   #cardClose:hover { background: rgba(40, 100, 200, .95); box-shadow: 0 0 18px rgba(80, 170, 255, .8); }
+
+  #historyPanel {
+    position: fixed; inset: 0; z-index: 35;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0, 4, 12, 0.72);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    padding: 20px;
+  }
+  #historyPanel.show { display: flex; }
+  .history-inner {
+    position: relative;
+    width: min(720px, 94vw);
+    max-height: 80vh;
+    display: flex; flex-direction: column;
+    padding: 22px;
+    border-radius: 22px;
+    background: linear-gradient(160deg, rgba(16, 34, 70, .97), rgba(5, 12, 30, .98));
+    border: 1px solid rgba(100, 180, 255, .38);
+    box-shadow: 0 0 80px rgba(50, 140, 255, .45), inset 0 0 50px rgba(40, 100, 220, .08);
+    animation: pop .3s cubic-bezier(.2, 1.3, .5, 1);
+  }
+  .history-title {
+    font-family: Georgia, "Songti SC", serif;
+    font-size: 20px; color: #bfe4ff;
+    letter-spacing: .1em;
+    text-shadow: 0 0 24px rgba(80, 170, 255, .6);
+  }
+  .history-sub {
+    margin-top: 6px; font-size: 12px;
+    color: rgba(140, 190, 255, .55);
+    letter-spacing: .06em;
+  }
+  #historyGrid {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 12px;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+  #historyGrid::-webkit-scrollbar { width: 6px; }
+  #historyGrid::-webkit-scrollbar-thumb {
+    background: rgba(90, 160, 255, .4); border-radius: 3px;
+  }
+  #historyGrid::-webkit-scrollbar-track { background: transparent; }
+  .history-item {
+    cursor: pointer;
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(10, 24, 52, .6);
+    border: 1px solid rgba(90, 160, 255, .25);
+    transition: .2s;
+    display: flex; flex-direction: column;
+  }
+  .history-item:hover {
+    border-color: rgba(120, 200, 255, .8);
+    box-shadow: 0 0 18px rgba(80, 170, 255, .5);
+    transform: translateY(-2px);
+  }
+  .history-item img {
+    width: 100%; aspect-ratio: 1; object-fit: cover;
+    display: block;
+  }
+  .history-meta {
+    padding: 5px 7px;
+    font-size: 11px; color: rgba(180, 215, 255, .8);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .history-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 40px 10px;
+    color: rgba(140, 190, 255, .5);
+    font-size: 13px;
+  }
+  #historyClose {
+    position: absolute; top: -12px; right: -12px;
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(20, 50, 110, .95);
+    border: 1px solid rgba(120, 190, 255, .5);
+    color: #cfe8ff; font-size: 18px; line-height: 1;
+    cursor: pointer; transition: .2s;
+  }
+  #historyClose:hover { background: rgba(40, 100, 200, .95); box-shadow: 0 0 18px rgba(80, 170, 255, .8); }
+
   #toast {
     position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(10px);
     z-index: 40; padding: 10px 20px; border-radius: 999px;
@@ -152,6 +271,11 @@
     #msgInput { width: 110px; }
     #preview { width: 32px; height: 32px; }
     #hint { font-size: 10px; }
+    .history-inner { padding: 16px; }
+    .history-title { font-size: 16px; }
+    #historyGrid { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 9px; }
+    #giftBtn { width: 60px; height: 60px; font-size: 24px; bottom: 88px; left: 14px; border-radius: 16px; }
+    #giftBtn .gift-label { font-size: 9px; }
   }
 </style>
 </head>
@@ -163,7 +287,13 @@
 </div>
 
 <canvas id="scene"></canvas>
-<div id="hint">拖动旋转 · 滚轮缩放 · 点击照片查看留言</div>
+<div id="hint">拖动旋转 · 滚轮缩放 · 点击照片看留言 · 点 🎁 看历史记录</div>
+
+<!-- ★ 永远可见的礼物盒按钮 -->
+<div id="giftBtn" title="查看历史记录">
+  <span>🎁</span>
+  <span class="gift-label">历史</span>
+</div>
 
 <div id="toolbar">
   <img id="preview" alt="">
@@ -183,6 +313,15 @@
       <span id="cardName"></span>
       <span id="cardTime"></span>
     </div>
+  </div>
+</div>
+
+<div id="historyPanel">
+  <div class="history-inner">
+    <button id="historyClose">×</button>
+    <div class="history-title">🎁 圣诞树的历史记忆</div>
+    <div class="history-sub">所有挂上过圣诞树的照片，都在这里</div>
+    <div id="historyGrid"></div>
   </div>
 </div>
 
@@ -218,7 +357,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 300);
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 300);
 
 let camTheta = 0.5;
 let camPhi   = 1.46;
@@ -231,7 +370,8 @@ function updateCamera() {
     camDist * cp + 0.6,
     camDist * sp * Math.cos(camTheta)
   );
-  camera.lookAt(0, 0.6, 0);
+  // 稍微下移 lookAt，让树脚下也能看到
+  camera.lookAt(0, -0.4, 0);
 }
 updateCamera();
 
@@ -373,8 +513,10 @@ function makeGlowTexture() {
   return tex;
 }
 
+const glowTex = makeGlowTexture();
+
 const starSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-  map: makeGlowTexture(), transparent: true,
+  map: glowTex, transparent: true,
   depthWrite: false, blending: THREE.AdditiveBlending
 }));
 starSprite.position.set(0, BASE_Y + HEIGHT + 0.35, 0);
@@ -382,7 +524,7 @@ starSprite.scale.setScalar(3.2);
 scene.add(starSprite);
 
 /* ============================================================
-   4. 照片挂饰
+   4. 照片挂饰（紧贴树表面）
    ============================================================ */
 const ornamentGroup = new THREE.Group();
 scene.add(ornamentGroup);
@@ -391,24 +533,20 @@ const ornamentMap = new Map();
 const ornamentList = [];
 const texCache = new Map();
 
-/**
- * 槽位 → 树上的空间位置
- * slot 0 → 树顶，slot 越大越往下，绕树螺旋排布
- */
 function slotTransform(slot) {
-  const u = (slot + 0.5) / SLOTS;   // 0 顶 → 1 底
-  const t = 1 - u;                  // t=0 底 → 1 顶（树的参数）
+  const u = (slot + 0.5) / SLOTS;
+  const t = 1 - u;
 
   const y = BASE_Y + t * HEIGHT;
 
   const R_BOTTOM = 3.45;
   const treeRadius = R_BOTTOM * Math.pow(1 - t, 1.18) + 0.05;
 
-  const radius = Math.max(treeRadius + 0.22, 0.75);
+  const radius = Math.max(treeRadius - 0.05, 0.26);
 
   const angle = slot * 2.39996 + 0.6;
 
-  const scale = 0.40 + Math.min(radius, 3.6) * 0.11;
+  const scale = 0.42 + Math.min(radius, 3.6) * 0.10;
 
   return {
     x: Math.cos(angle) * radius,
@@ -519,7 +657,119 @@ function removeOrnament(id) {
 }
 
 /* ============================================================
-   4.5 挂照片时飘雪
+   4.5 ★ 礼物盒 —— 用 Canvas 画的 Sprite，永远正对相机，绝对可见
+   ============================================================ */
+function makeGiftTexture() {
+  const S = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d');
+
+  const cx = S / 2, cy = S * 0.55;
+
+  // 外发光
+  const glow = ctx.createRadialGradient(cx, cy, S * 0.08, cx, cy, S * 0.5);
+  glow.addColorStop(0,    'rgba(150, 220, 255, 0.85)');
+  glow.addColorStop(0.35, 'rgba(70, 150, 255, 0.45)');
+  glow.addColorStop(0.7,  'rgba(30, 80, 200, 0.15)');
+  glow.addColorStop(1,    'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, S, S);
+
+  const bw = S * 0.50, bh = S * 0.36;
+  const bx = cx - bw / 2, by = cy - bh / 2 + S * 0.05;
+
+  ctx.shadowColor = 'rgba(120, 200, 255, 0.95)';
+  ctx.shadowBlur = 32;
+
+  // 盒身
+  ctx.fillStyle = '#2a5adf';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 18);
+  ctx.fill();
+
+  // 盒身描边（发光）
+  ctx.strokeStyle = 'rgba(180, 235, 255, 0.95)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 18);
+  ctx.stroke();
+
+  // 盖子
+  const lw = bw + 26, lh = bh * 0.22;
+  const lx = cx - lw / 2, ly = by - lh * 0.55;
+  ctx.fillStyle = '#4a8aff';
+  ctx.beginPath();
+  ctx.roundRect(lx, ly, lw, lh, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(200, 240, 255, 0.95)';
+  ctx.stroke();
+
+  // 丝带
+  ctx.shadowColor = 'rgba(200, 245, 255, 1)';
+  ctx.shadowBlur = 26;
+  ctx.fillStyle = '#d8f6ff';
+
+  // 垂直丝带
+  ctx.fillRect(cx - 14, by - 10, 28, bh + 20);
+  // 水平丝带
+  ctx.fillRect(bx - 6, cy - 2, bw + 12, 22);
+
+  // 蝴蝶结
+  ctx.beginPath();
+  ctx.arc(cx - 34, ly - 10, 28, 0, Math.PI * 2);
+  ctx.arc(cx + 34, ly - 10, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 蝴蝶结中心
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(cx, ly - 10, 12, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+const giftSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGiftTexture(),
+  transparent: true,
+  depthWrite: false,
+  depthTest: false,           // 永远绘制在最上层，不会被树或粒子遮挡
+  blending: THREE.NormalBlending
+}));
+giftSprite.renderOrder = 999;  // 保证在所有东西之后绘制
+// 放到树正前方脚下，靠近相机一侧
+giftSprite.position.set(2.0, BASE_Y + 1.3, 4.0);
+giftSprite.scale.setScalar(2.6);
+giftSprite.userData.baseScale = 2.6;
+giftSprite.userData.bounceAt = 0;
+scene.add(giftSprite);
+
+// 地面光圈（可选，增强"脚下"的感觉）
+const ringGeo = new THREE.RingGeometry(0.6, 1.15, 48);
+const ringMat = new THREE.MeshBasicMaterial({
+  color: 0x6fcfff,
+  transparent: true,
+  opacity: 0.5,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const groundRing = new THREE.Mesh(ringGeo, ringMat);
+groundRing.rotation.x = -Math.PI / 2;
+groundRing.position.set(2.0, BASE_Y + 0.05, 4.0);
+groundRing.renderOrder = 3;
+scene.add(groundRing);
+
+function triggerGiftBounce() {
+  giftSprite.userData.bounceAt = performance.now();
+}
+
+/* ============================================================
+   4.6 挂照片时飘雪
    ============================================================ */
 const snowGroup = new THREE.Group();
 scene.add(snowGroup);
@@ -591,7 +841,19 @@ function updateSnowfall(dt, time) {
 }
 
 /* ============================================================
-   5. 网络
+   5. 历史记录数据
+   ============================================================ */
+const allPhotos = [];
+
+function addToHistory(orn) {
+  if (!orn || !orn.id) return;
+  if (allPhotos.some(p => p.id === orn.id)) return;
+  allPhotos.push(orn);
+  if (historyPanel.classList.contains('show')) renderHistory();
+}
+
+/* ============================================================
+   6. 网络
    ============================================================ */
 let socket = null;
 let offline = false;
@@ -603,10 +865,14 @@ function setupRealtime() {
   socket = window.io();
 
   socket.on('init', (data) => {
+    (data.history || []).forEach(addToHistory);
     (data.ornaments || []).forEach(addOrnament);
   });
 
-  socket.on('ornament', (orn) => addOrnament(orn));
+  socket.on('ornament', (orn) => {
+    addOrnament(orn);
+    addToHistory(orn);
+  });
 
   socket.on('remove', (id) => removeOrnament(id));
 
@@ -623,7 +889,7 @@ function setupRealtime() {
 setupRealtime();
 
 /* ============================================================
-   6. UI
+   7. UI
    ============================================================ */
 const fileInput  = document.getElementById('fileInput');
 const previewImg = document.getElementById('preview');
@@ -636,6 +902,9 @@ const cardMsg    = document.getElementById('cardMsg');
 const cardName   = document.getElementById('cardName');
 const cardTime   = document.getElementById('cardTime');
 const toastEl    = document.getElementById('toast');
+
+const historyPanel = document.getElementById('historyPanel');
+const historyGrid  = document.getElementById('historyGrid');
 
 let pendingImage = null;
 let toastTimer = null;
@@ -697,7 +966,6 @@ submitBtn.addEventListener('click', () => {
   if (socket && socket.connected) {
     socket.emit('add', payload);
   } else {
-    // 单机降级
     const orn = {
       id: 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
       slot: localSlot++ % SLOTS,
@@ -707,6 +975,7 @@ submitBtn.addEventListener('click', () => {
       ts: Date.now()
     };
     addOrnament(orn);
+    addToHistory(orn);
     spawnSnowfall();
   }
 
@@ -731,10 +1000,63 @@ function showCard(orn) {
 
 document.getElementById('cardClose').addEventListener('click', () => card.classList.remove('show'));
 card.addEventListener('click', (e) => { if (e.target === card) card.classList.remove('show'); });
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') card.classList.remove('show'); });
+
+function renderHistory() {
+  historyGrid.innerHTML = '';
+
+  const sorted = [...allPhotos].sort((a, b) => b.ts - a.ts);
+
+  if (sorted.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'history-empty';
+    empty.textContent = '还没有人挂上照片，来当第一个吧～';
+    historyGrid.appendChild(empty);
+    return;
+  }
+
+  sorted.forEach(orn => {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+
+    const img = document.createElement('img');
+    img.src = orn.image;
+    img.loading = 'lazy';
+    img.alt = orn.name || '匿名';
+    item.appendChild(img);
+
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+    meta.textContent = orn.name || '匿名';
+    item.appendChild(meta);
+
+    item.addEventListener('click', () => showCard(orn));
+    historyGrid.appendChild(item);
+  });
+}
+
+function openHistory() {
+  renderHistory();
+  historyPanel.classList.add('show');
+  triggerGiftBounce();
+}
+
+document.getElementById('historyClose').addEventListener('click', () => historyPanel.classList.remove('show'));
+historyPanel.addEventListener('click', (e) => {
+  if (e.target === historyPanel) historyPanel.classList.remove('show');
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    card.classList.remove('show');
+    historyPanel.classList.remove('show');
+  }
+});
+
+/* ---- ★ HTML 礼物盒按钮：最可靠的入口 ---- */
+document.getElementById('giftBtn').addEventListener('click', openHistory);
 
 /* ============================================================
-   7. 交互
+   8. 交互
    ============================================================ */
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
@@ -747,8 +1069,20 @@ function handleClick(e) {
   pointerNDC.y = -((e.clientY - rect.top)  / rect.height) * 2 + 1;
 
   raycaster.setFromCamera(pointerNDC, camera);
+
+  // 照片优先
   const hits = raycaster.intersectObjects(ornamentList, false);
-  if (hits.length > 0) showCard(hits[0].object.userData.orn);
+  if (hits.length > 0) {
+    showCard(hits[0].object.userData.orn);
+    return;
+  }
+
+  // 礼物盒 Sprite
+  const giftHits = raycaster.intersectObject(giftSprite, false);
+  if (giftHits.length > 0) {
+    openHistory();
+    return;
+  }
 }
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -778,7 +1112,7 @@ window.addEventListener('wheel', (e) => {
 }, { passive: true });
 
 /* ============================================================
-   8. 主循环
+   9. 主循环
    ============================================================ */
 const clock = new THREE.Clock();
 let lastFrame = performance.now();
@@ -798,6 +1132,25 @@ function animate() {
 
   starSprite.scale.setScalar(3.0 + Math.sin(t * 1.8) * 0.45);
 
+  // 礼物盒：轻微上下浮动 + 呼吸
+  const pulse = 1 + Math.sin(t * 1.6) * 0.06;
+  giftSprite.position.y = BASE_Y + 1.3 + Math.sin(t * 1.2) * 0.1;
+  giftSprite.scale.setScalar(giftSprite.userData.baseScale * pulse);
+
+  // 点击弹跳
+  if (giftSprite.userData.bounceAt) {
+    const k = Math.min(1, (nowMs - giftSprite.userData.bounceAt) / 420);
+    const s = 1 + Math.sin(k * Math.PI) * 0.28;
+    giftSprite.scale.setScalar(giftSprite.userData.baseScale * s);
+    if (k >= 1) {
+      giftSprite.userData.bounceAt = 0;
+    }
+  }
+
+  // 地面光圈呼吸
+  groundRing.material.opacity = 0.35 + Math.sin(t * 2) * 0.15;
+
+  // 照片挂饰动画
   const now = performance.now();
   for (let i = 0; i < ornamentList.length; i++) {
     const sp = ornamentList[i];
@@ -809,8 +1162,8 @@ function animate() {
       sp.scale.setScalar(Math.max(0.001, ud.baseScale * ease));
       if (k >= 1) ud.appearAt = 0;
     } else {
-      const pulse = 1 + Math.sin(t * 1.6 + sp.position.y * 1.7) * 0.035;
-      sp.scale.setScalar(ud.baseScale * pulse);
+      const p = 1 + Math.sin(t * 1.6 + sp.position.y * 1.7) * 0.035;
+      sp.scale.setScalar(ud.baseScale * p);
     }
   }
 
@@ -821,7 +1174,7 @@ function animate() {
 animate();
 
 /* ============================================================
-   9. 自适应
+   10. 自适应
    ============================================================ */
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
