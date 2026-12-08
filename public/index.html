@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vincent's Christmas Tree</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #000; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #cfe4ff;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #bgText {
+    position: fixed; inset: 0; z-index: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, "Songti SC", "Times New Roman", serif;
+    font-size: clamp(18px, 6.2vw, 96px);
+    letter-spacing: 0.06em;
+    color: rgba(120, 180, 255, 0.10);
+    text-shadow: 0 0 70px rgba(60, 130, 255, 0.35);
+    pointer-events: none; user-select: none;
+    white-space: nowrap;
+    transform: translateY(-2vh);
+  }
+  #scene { position: fixed; inset: 0; z-index: 1; display: block; }
+  #hint {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 5; font-size: 12px; letter-spacing: 0.12em;
+    color: rgba(150, 200, 255, 0.55);
+    pointer-events: none; text-align: center;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%,100% { opacity: .45 } 50% { opacity: .95 } }
+
+  #toolbar {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    z-index: 10;
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; max-width: 94vw;
+    background: rgba(8, 18, 40, 0.55);
+    border: 1px solid rgba(90, 160, 255, 0.25);
+    border-radius: 999px;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 10px 50px rgba(30, 90, 255, 0.22), inset 0 0 30px rgba(60, 130, 255, 0.06);
+  }
+  #preview {
+    width: 38px; height: 38px; border-radius: 10px; object-fit: cover;
+    border: 1px solid rgba(120, 200, 255, 0.6);
+    box-shadow: 0 0 14px rgba(80, 170, 255, 0.7);
+    display: none; flex: 0 0 auto;
+  }
+  #preview.show { display: block; }
+  .btn {
+    flex: 0 0 auto; padding: 9px 16px;
+    font-size: 13px; letter-spacing: .04em; color: #dbeeff;
+    background: linear-gradient(160deg, rgba(40, 110, 255, 0.42), rgba(20, 60, 160, 0.42));
+    border: 1px solid rgba(120, 190, 255, 0.42);
+    border-radius: 999px; cursor: pointer; user-select: none;
+    transition: .2s; white-space: nowrap;
+  }
+  .btn:hover { background: linear-gradient(160deg, rgba(60, 140, 255, .65), rgba(30, 80, 200, .65)); box-shadow: 0 0 22px rgba(80, 170, 255, .6); }
+  .btn:active { transform: scale(.96); }
+  .btn[disabled] { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  .btn.primary {
+    background: linear-gradient(160deg, rgba(120, 210, 255, .9), rgba(50, 130, 255, .9));
+    color: #041226; font-weight: 600; border-color: rgba(200, 240, 255, .8);
+  }
+  .btn.primary:hover { box-shadow: 0 0 28px rgba(120, 210, 255, .9); }
+  input.field {
+    width: 118px; padding: 9px 12px;
+    font-size: 13px; color: #dbeeff;
+    background: rgba(10, 24, 52, 0.7);
+    border: 1px solid rgba(80, 150, 255, 0.3);
+    border-radius: 999px; outline: none; transition: .2s;
+  }
+  input.field::placeholder { color: rgba(150, 195, 255, .42); }
+  input.field:focus { border-color: rgba(120, 200, 255, .8); box-shadow: 0 0 16px rgba(80, 170, 255, .5); }
+  #msgInput { width: 165px; }
+
+  #card {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0, 4, 12, 0.62);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  #card.show { display: flex; }
+  .card-inner {
+    position: relative; width: min(360px, 86vw); padding: 18px;
+    border-radius: 20px;
+    background: linear-gradient(160deg, rgba(16, 34, 70, .96), rgba(5, 12, 30, .97));
+    border: 1px solid rgba(100, 180, 255, .38);
+    box-shadow: 0 0 70px rgba(50, 140, 255, .45), inset 0 0 40px rgba(40, 100, 220, .08);
+    animation: pop .26s cubic-bezier(.2, 1.3, .5, 1);
+  }
+  @keyframes pop { from { transform: scale(.82); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+  #cardImg {
+    width: 100%; border-radius: 14px; display: block;
+    border: 1px solid rgba(130, 200, 255, .35);
+    box-shadow: 0 0 30px rgba(70, 160, 255, .45);
+  }
+  #cardMsg {
+    margin-top: 16px; font-size: 15px; line-height: 1.65;
+    color: #e4f2ff; word-break: break-word; min-height: 22px;
+  }
+  #cardMeta {
+    margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid rgba(90, 160, 255, .18);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: rgba(140, 190, 255, .6);
+  }
+  #cardName { color: #8fd0ff; letter-spacing: .06em; }
+  #cardClose {
+    position: absolute; top: -12px; right: -12px;
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(20, 50, 110, .95);
+    border: 1px solid rgba(120, 190, 255, .5);
+    color: #cfe8ff; font-size: 17px; line-height: 1;
+    cursor: pointer; transition: .2s;
+  }
+  #cardClose:hover { background: rgba(40, 100, 200, .95); box-shadow: 0 0 18px rgba(80, 170, 255, .8); }
+  #toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(10px);
+    z-index: 40; padding: 10px 20px; border-radius: 999px;
+    font-size: 13px; color: #dcefff;
+    background: rgba(15, 35, 75, .92);
+    border: 1px solid rgba(100, 180, 255, .4);
+    box-shadow: 0 0 30px rgba(60, 140, 255, .5);
+    opacity: 0; pointer-events: none; transition: .28s;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) {
+    #toolbar { gap: 7px; padding: 9px 10px; border-radius: 20px; bottom: 14px; }
+    .btn { padding: 8px 12px; font-size: 12px; }
+    input.field { width: 84px; font-size: 12px; padding: 8px 10px; }
+    #msgInput { width: 110px; }
+    #preview { width: 32px; height: 32px; }
+    #hint { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="bgText">Vincent's Christmas Tree</div>
+<canvas id="scene"></canvas>
+<div id="hint">拖动旋转 · 滚轮缩放 · 点击照片查看留言</div>
+
+<div id="toolbar">
+  <img id="preview" alt="">
+  <label class="btn" for="fileInput">选择照片</label>
+  <input type="file" id="fileInput" accept="image/*" hidden>
+  <input class="field" id="nameInput" type="text" maxlength="12" placeholder="你的名字">
+  <input class="field" id="msgInput" type="text" maxlength="40" placeholder="写句祝福…">
+  <button class="btn primary" id="submitBtn" disabled>挂上圣诞树</button>
+</div>
+
+<div id="card">
+  <div class="card-inner">
+    <button id="cardClose">×</button>
+    <img id="cardImg" alt="">
+    <div id="cardMsg"></div>
+    <div id="cardMeta">
+      <span id="cardName"></span>
+      <span id="cardTime"></span>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================
+   0. 常量（必须与服务端一致）
+   ============================================================ */
+const SLOTS  = 48;
+const BASE_Y = -5.2;
+const HEIGHT = 11.2;
+
+/* ============================================================
+   1. 渲染器 / 场景 / 相机
+   ============================================================ */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 300);
+
+let camTheta = 0.5;
+let camPhi   = 1.46;
+let camDist  = 21;
+
+function updateCamera() {
+  const sp = Math.sin(camPhi), cp = Math.cos(camPhi);
+  camera.position.set(
+    camDist * sp * Math.sin(camTheta),
+    camDist * cp + 0.6,
+    camDist * sp * Math.cos(camTheta)
+  );
+  camera.lookAt(0, 0.6, 0);
+}
+updateCamera();
+
+/* ============================================================
+   2. 蓝色光粒圣诞树
+   ============================================================ */
+const uniforms = {
+  uTime:       { value: 0 },
+  uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+  uColorA:     { value: new THREE.Color('#1a4bff') },
+  uColorB:     { value: new THREE.Color('#a9f4ff') }
+};
+
+const vertexShader = /* glsl */`
+  attribute float aSize;
+  attribute float aPhase;
+  attribute float aMix;
+
+  uniform float uTime;
+  uniform float uPixelRatio;
+  uniform vec3  uColorA;
+  uniform vec3  uColorB;
+
+  varying vec3  vColor;
+  varying float vAlpha;
+
+  void main() {
+    vec3 p = position;
+
+    float sway = sin(uTime * 0.7 + aPhase + p.y * 0.6);
+    p.x += sway * 0.075;
+    p.z += cos(uTime * 0.6 + aPhase * 1.3 + p.y * 0.5) * 0.075;
+
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+
+    float tw = 0.5 + 0.5 * sin(uTime * 2.4 + aPhase * 6.2831);
+
+    vColor = mix(uColorA, uColorB, aMix) * (0.65 + 0.9 * tw);
+    vAlpha = 0.45 + 0.55 * tw;
+
+    gl_PointSize = aSize * uPixelRatio * (30.0 / -mv.z) * (0.8 + 0.45 * tw);
+    gl_Position  = projectionMatrix * mv;
+  }
+`;
+
+const fragmentShader = /* glsl */`
+  varying vec3  vColor;
+  varying float vAlpha;
+
+  void main() {
+    vec2 d = gl_PointCoord - vec2(0.5);
+    float r = length(d);
+    if (r > 0.5) discard;
+    float a = smoothstep(0.5, 0.0, r);
+    a = pow(a, 2.0);
+    gl_FragColor = vec4(vColor, a * vAlpha);
+  }
+`;
+
+const pointMaterial = new THREE.ShaderMaterial({
+  uniforms, vertexShader, fragmentShader,
+  transparent: true, depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+function createTreeGeometry() {
+  const positions = [], sizes = [], phases = [], mixes = [];
+  const R_BOTTOM = 3.45;
+
+  const STRANDS = 6, PER = 1100;
+  for (let s = 0; s < STRANDS; s++) {
+    const a0 = (s / STRANDS) * Math.PI * 2;
+    for (let i = 0; i < PER; i++) {
+      const t   = i / (PER - 1);
+      const y   = BASE_Y + t * HEIGHT;
+      const r   = R_BOTTOM * Math.pow(1 - t, 1.18) + 0.05;
+      const ang = a0 + t * Math.PI * 2 * 4.8;
+      const jit = 0.06 + (1 - t) * 0.22;
+      const rr  = Math.max(0, r + (Math.random() - 0.5) * jit * 2);
+      const aa  = ang + (Math.random() - 0.5) * 0.1;
+
+      positions.push(Math.cos(aa) * rr, y + (Math.random() - 0.5) * 0.16, Math.sin(aa) * rr);
+      sizes.push(1.0 + Math.random() * 2.2);
+      phases.push(Math.random() * Math.PI * 2);
+      mixes.push(Math.min(1, t * 0.85 + Math.random() * 0.2));
+    }
+  }
+
+  for (let i = 0; i < 2200; i++) {
+    const t    = Math.pow(Math.random(), 0.8);
+    const y    = BASE_Y + t * HEIGHT;
+    const rMax = R_BOTTOM * Math.pow(1 - t, 1.18);
+    const rr   = Math.pow(Math.random(), 0.55) * rMax * 1.05;
+    const aa   = Math.random() * Math.PI * 2;
+
+    positions.push(Math.cos(aa) * rr, y, Math.sin(aa) * rr);
+    sizes.push(0.5 + Math.random() * 1.3);
+    phases.push(Math.random() * Math.PI * 2);
+    mixes.push(Math.random() * 0.5);
+  }
+
+  for (let i = 0; i < 520; i++) {
+    const aa = Math.random() * Math.PI * 2;
+    const rr = 1.6 + Math.pow(Math.random(), 0.7) * 3.4;
+    positions.push(Math.cos(aa) * rr, BASE_Y + 0.05 + Math.random() * 0.35, Math.sin(aa) * rr);
+    sizes.push(0.6 + Math.random() * 1.5);
+    phases.push(Math.random() * Math.PI * 2);
+    mixes.push(Math.random() * 0.35);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('aSize',    new THREE.Float32BufferAttribute(sizes, 1));
+  geo.setAttribute('aPhase',   new THREE.Float32BufferAttribute(phases, 1));
+  geo.setAttribute('aMix',     new THREE.Float32BufferAttribute(mixes, 1));
+  return geo;
+}
+
+const treePoints = new THREE.Points(createTreeGeometry(), pointMaterial);
+scene.add(treePoints);
+
+/* ============================================================
+   3. 树顶星光
+   ============================================================ */
+function makeGlowTexture() {
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0,    'rgba(235, 250, 255, 1)');
+  g.addColorStop(0.18, 'rgba(160, 225, 255, 0.85)');
+  g.addColorStop(0.45, 'rgba(70, 150, 255, 0.30)');
+  g.addColorStop(1,    'rgba(20, 60, 200, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const starSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGlowTexture(), transparent: true,
+  depthWrite: false, blending: THREE.AdditiveBlending
+}));
+starSprite.position.set(0, BASE_Y + HEIGHT + 0.35, 0);
+starSprite.scale.setScalar(3.2);
+scene.add(starSprite);
+
+/* ============================================================
+   4. 照片挂饰
+   ============================================================ */
+const ornamentGroup = new THREE.Group();
+scene.add(ornamentGroup);
+
+const ornamentMap = new Map();
+const ornamentList = [];
+const texCache = new Map();
+
+/**
+ * 槽位 → 树上的空间位置
+ * slot 0 → 树顶，slot 越大越往下，绕树螺旋排布
+ */
+function slotTransform(slot) {
+  const u      = (slot + 0.5) / SLOTS;                 // 0 顶 → 1 底
+  const y      = BASE_Y + HEIGHT * (1 - u);
+  const radius = Math.max(0.95, 3.6 * Math.pow(u, 1.05));
+  const angle  = slot * 2.39996 + 0.6;                 // 黄金角，均匀错开
+  return {
+    x: Math.cos(angle) * radius,
+    y,
+    z: Math.sin(angle) * radius,
+    scale: 0.72 + u * 0.42
+  };
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload  = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y,     x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x,     y + h, r);
+  ctx.arcTo(x,     y + h, x,     y,     r);
+  ctx.arcTo(x,     y,     x + w, y,     r);
+  ctx.closePath();
+}
+
+async function makeOrnamentTexture(src) {
+  if (texCache.has(src)) return texCache.get(src);
+
+  const img = await loadImage(src);
+  const S = 256, PAD = 46, SIZE = S - PAD * 2, R = 20;
+
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d');
+
+  const g = ctx.createRadialGradient(S / 2, S / 2, S * 0.16, S / 2, S / 2, S * 0.5);
+  g.addColorStop(0,    'rgba(120, 200, 255, 0.55)');
+  g.addColorStop(0.55, 'rgba(50, 120, 255, 0.16)');
+  g.addColorStop(1,    'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+
+  const iw = img.width, ih = img.height;
+  const sc = Math.max(SIZE / iw, SIZE / ih);
+  const dw = iw * sc, dh = ih * sc;
+
+  ctx.save();
+  roundRect(ctx, PAD, PAD, SIZE, SIZE, R);
+  ctx.clip();
+  ctx.drawImage(img, PAD + (SIZE - dw) / 2, PAD + (SIZE - dh) / 2, dw, dh);
+  ctx.restore();
+
+  ctx.save();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(165, 232, 255, 0.95)';
+  ctx.shadowColor = 'rgba(80, 170, 255, 0.95)';
+  ctx.shadowBlur = 16;
+  roundRect(ctx, PAD, PAD, SIZE, SIZE, R);
+  ctx.stroke();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  texCache.set(src, tex);
+  return tex;
+}
+
+async function addOrnament(orn) {
+  if (!orn || ornamentMap.has(orn.id)) return;
+
+  let tex;
+  try {
+    tex = await makeOrnamentTexture(orn.image);
+  } catch (e) {
+    return;
+  }
+
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, transparent: true, depthWrite: false
+  }));
+  sprite.renderOrder = 10;
+
+  const tr = slotTransform(orn.slot);
+  sprite.position.set(tr.x, tr.y, tr.z);
+  sprite.scale.setScalar(0.001);
+  sprite.userData.orn = orn;
+  sprite.userData.baseScale = tr.scale;
+  sprite.userData.appearAt = performance.now();
+
+  ornamentGroup.add(sprite);
+  ornamentMap.set(orn.id, sprite);
+  ornamentList.push(sprite);
+}
+
+function removeOrnament(id) {
+  const sp = ornamentMap.get(id);
+  if (!sp) return;
+  ornamentGroup.remove(sp);
+  if (sp.material.map) sp.material.map.dispose();
+  sp.material.dispose();
+  ornamentMap.delete(id);
+  const i = ornamentList.indexOf(sp);
+  if (i >= 0) ornamentList.splice(i, 1);
+}
+
+/* ============================================================
+   5. 网络
+   ============================================================ */
+let socket = null;
+let offline = false;
+let localSlot = 0;
+
+function setupRealtime() {
+  if (typeof window.io === 'undefined') { offline = true; return; }
+
+  socket = window.io();
+
+  socket.on('init', (data) => {
+    (data.ornaments || []).forEach(addOrnament);
+  });
+
+  socket.on('ornament', (orn) => addOrnament(orn));
+
+  socket.on('remove', (id) => removeOrnament(id));
+
+  socket.on('error', (e) => {
+    toast(e && e.message ? e.message : '出错了');
+  });
+
+  socket.on('connect_error', () => { offline = true; });
+}
+setupRealtime();
+
+/* ============================================================
+   6. UI
+   ============================================================ */
+const fileInput  = document.getElementById('fileInput');
+const previewImg = document.getElementById('preview');
+const nameInput  = document.getElementById('nameInput');
+const msgInput   = document.getElementById('msgInput');
+const submitBtn  = document.getElementById('submitBtn');
+const card       = document.getElementById('card');
+const cardImg    = document.getElementById('cardImg');
+const cardMsg    = document.getElementById('cardMsg');
+const cardName   = document.getElementById('cardName');
+const cardTime   = document.getElementById('cardTime');
+const toastEl    = document.getElementById('toast');
+
+let pendingImage = null;
+let toastTimer = null;
+
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+function compressImage(file, maxSize = 480, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        let { width: w, height: h } = img;
+        const scale = Math.min(1, maxSize / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+fileInput.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    pendingImage = await compressImage(file);
+    previewImg.src = pendingImage;
+    previewImg.classList.add('show');
+    submitBtn.disabled = false;
+  } catch (err) {
+    toast('图片读取失败，换一张试试');
+  }
+});
+
+submitBtn.addEventListener('click', () => {
+  if (!pendingImage) { toast('请先选择一张照片'); return; }
+
+  const payload = {
+    image:   pendingImage,
+    name:    (nameInput.value || '').trim() || '匿名',
+    message: (msgInput.value || '').trim()
+  };
+
+  if (socket && socket.connected) {
+    socket.emit('add', payload);
+  } else {
+    // 单机降级
+    const orn = {
+      id: 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      slot: localSlot++ % SLOTS,
+      image: payload.image,
+      name: payload.name,
+      message: payload.message,
+      ts: Date.now()
+    };
+    addOrnament(orn);
+  }
+
+  pendingImage = null;
+  fileInput.value = '';
+  previewImg.classList.remove('show');
+  previewImg.removeAttribute('src');
+  msgInput.value = '';
+  submitBtn.disabled = true;
+  toast('✨ 照片已经挂上圣诞树啦');
+});
+
+function showCard(orn) {
+  cardImg.src = orn.image;
+  cardMsg.textContent = orn.message || '（这个挂饰还没有留言）';
+  cardName.textContent = '— ' + (orn.name || '匿名');
+  cardTime.textContent = new Date(orn.ts).toLocaleString('zh-CN', {
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  });
+  card.classList.add('show');
+}
+
+document.getElementById('cardClose').addEventListener('click', () => card.classList.remove('show'));
+card.addEventListener('click', (e) => { if (e.target === card) card.classList.remove('show'); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') card.classList.remove('show'); });
+
+/* ============================================================
+   7. 交互
+   ============================================================ */
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+
+let dragging = false, dragMoved = false, lastX = 0, lastY = 0;
+
+function handleClick(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x =  ((e.clientX - rect.left) / rect.width)  * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top)  / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(ornamentList, false);
+  if (hits.length > 0) showCard(hits[0].object.userData.orn);
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  dragging = true; dragMoved = false;
+  lastX = e.clientX; lastY = e.clientY;
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  if (Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
+
+  camTheta -= dx * 0.005;
+  camPhi = Math.max(0.5, Math.min(2.4, camPhi - dy * 0.004));
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (!dragging) return;
+  dragging = false;
+  if (!dragMoved) handleClick(e);
+});
+
+window.addEventListener('wheel', (e) => {
+  camDist = Math.max(11, Math.min(40, camDist + e.deltaY * 0.018));
+}, { passive: true });
+
+/* ============================================================
+   8. 主循环
+   ============================================================ */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const t = clock.getElapsedTime();
+  uniforms.uTime.value = t;
+
+  if (!dragging) camTheta += 0.0014;
+  updateCamera();
+
+  starSprite.scale.setScalar(3.0 + Math.sin(t * 1.8) * 0.45);
+
+  const now = performance.now();
+  for (let i = 0; i < ornamentList.length; i++) {
+    const sp = ornamentList[i];
+    const ud = sp.userData;
+
+    if (ud.appearAt) {
+      const k = Math.min(1, (now - ud.appearAt) / 650);
+      const ease = 1 - Math.pow(1 - k, 3);
+      sp.scale.setScalar(Math.max(0.001, ud.baseScale * ease));
+      if (k >= 1) ud.appearAt = 0;
+    } else {
+      const pulse = 1 + Math.sin(t * 1.6 + sp.position.y * 1.7) * 0.035;
+      sp.scale.setScalar(ud.baseScale * pulse);
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+
+/* ============================================================
+   9. 自适应
+   ============================================================ */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
+});
+</script>
+</body>
+</html>
